@@ -28,7 +28,7 @@
                 <button onclick="openSearchModal()" class="bg-blue-800 hover:bg-blue-900 px-4 py-2 rounded-lg text-sm font-medium transition-colors">
                     <i class="fas fa-search mr-1"></i> Semak IC
                 </button>
-                <button onclick="fetchSemuaData()" class="bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-md border border-indigo-500">
+                <button onclick="openPasswordModal()" class="bg-indigo-600 hover:bg-indigo-700 px-4 py-2 rounded-lg text-sm font-medium transition-colors shadow-md border border-indigo-500">
                     <i class="fas fa-users mr-1"></i> Semua Pegawai
                 </button>
             </div>
@@ -142,7 +142,7 @@
 
         <div id="adminSection" class="p-6 md:p-8 hidden-section bg-gray-50">
             <h2 class="text-xl font-bold text-gray-800 mb-2 border-b pb-2"><i class="fas fa-chart-bar mr-2"></i> Rumusan Keseluruhan Pegawai</h2>
-            <p class="text-sm text-gray-500 mb-6">Senarai semua pegawai yang telah direkodkan ke dalam sistem berserta baki jam.</p>
+            <p class="text-sm text-gray-500 mb-6">Paparan khas untuk Pentadbir (CC / PT) melihat status jam LDP staf.</p>
             
             <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">
                 <div class="overflow-x-auto">
@@ -182,6 +182,27 @@
         </div>
     </div>
 
+    <div id="passwordModal" class="fixed inset-0 bg-black bg-opacity-50 hidden-section items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-xl shadow-2xl max-w-sm w-full p-6">
+            <div class="flex items-center mb-4 text-indigo-700">
+                <i class="fas fa-lock text-2xl mr-3"></i>
+                <h3 class="text-lg font-bold">Akses Pentadbir Sahaja</h3>
+            </div>
+            <p class="text-sm text-gray-600 mb-4">Sila masukkan kata laluan admin untuk melihat keseluruhan data.</p>
+            
+            <input type="password" id="adminPasswordInput" class="w-full rounded-lg border border-gray-300 px-4 py-2.5 mb-2 focus:ring-2 focus:ring-indigo-500" placeholder="Kata Laluan">
+            
+            <div id="passwordError" class="text-red-500 text-sm mb-4 hidden-section">
+                <i class="fas fa-exclamation-circle mr-1"></i> Kata laluan salah! Sila cuba lagi.
+            </div>
+            
+            <div class="flex gap-2 justify-end mt-4">
+                <button type="button" onclick="closePasswordModal()" class="px-4 py-2 text-gray-600 bg-gray-100 hover:bg-gray-200 rounded-lg font-medium transition-colors">Batal</button>
+                <button type="button" onclick="verifyAdminPassword()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg font-medium transition-colors">Sahkan</button>
+            </div>
+        </div>
+    </div>
+
     <div id="loadingOverlay" class="fixed inset-0 bg-white bg-opacity-80 hidden-section items-center justify-center z-50 flex-col">
         <i class="fas fa-circle-notch fa-spin text-5xl text-blue-600 mb-4"></i>
         <p class="text-gray-700 font-medium" id="loadingText">Sedang memproses...</p>
@@ -197,90 +218,93 @@
         const dashboardSection = document.getElementById('dashboardSection');
         const adminSection = document.getElementById('adminSection');
         const searchModal = document.getElementById('searchModal');
+        const passwordModal = document.getElementById('passwordModal');
         const loadingOverlay = document.getElementById('loadingOverlay');
 
         function showFormView() {
-            dashboardSection.classList.add('hidden-section');
-            adminSection.classList.add('hidden-section');
-            formSection.classList.remove('hidden-section');
-            document.getElementById('ldpForm').reset();
+            dashboardSection.classList.add('hidden-section'); adminSection.classList.add('hidden-section'); formSection.classList.remove('hidden-section'); document.getElementById('ldpForm').reset();
         }
 
         function showDashboardView(isNewSubmission = false) {
-            formSection.classList.add('hidden-section');
-            adminSection.classList.add('hidden-section');
-            dashboardSection.classList.remove('hidden-section');
+            formSection.classList.add('hidden-section'); adminSection.classList.add('hidden-section'); dashboardSection.classList.remove('hidden-section');
             const alertBox = document.getElementById('successAlert');
-            if(isNewSubmission) {
-                alertBox.classList.remove('hidden-section');
-                setTimeout(() => alertBox.classList.add('hidden-section'), 5000);
-            } else { alertBox.classList.add('hidden-section'); }
+            if(isNewSubmission) { alertBox.classList.remove('hidden-section'); setTimeout(() => alertBox.classList.add('hidden-section'), 5000); } 
+            else { alertBox.classList.add('hidden-section'); }
         }
 
         function showAdminView() {
-            formSection.classList.add('hidden-section');
-            dashboardSection.classList.add('hidden-section');
-            adminSection.classList.remove('hidden-section');
+            formSection.classList.add('hidden-section'); dashboardSection.classList.add('hidden-section'); adminSection.classList.remove('hidden-section');
         }
 
-        function openSearchModal() {
-            searchModal.classList.remove('hidden-section'); searchModal.classList.add('flex');
-            document.getElementById('searchError').classList.add('hidden-section');
-            document.getElementById('searchIcInput').value = '';
+        // FUNGSI MODAL KATA LALUAN
+        function openPasswordModal() {
+            passwordModal.classList.remove('hidden-section'); passwordModal.classList.add('flex');
+            document.getElementById('adminPasswordInput').value = '';
+            document.getElementById('passwordError').classList.add('hidden-section');
         }
 
+        function closePasswordModal() {
+            passwordModal.classList.add('hidden-section'); passwordModal.classList.remove('flex');
+        }
+
+        function verifyAdminPassword() {
+            const pwdInput = document.getElementById('adminPasswordInput').value;
+            const errorText = document.getElementById('passwordError');
+            
+            // ==========================================================
+            // ANDA BOLEH TUKAR KATA LALUAN UNTUK CC DAN PT DI SINI
+            // ==========================================================
+            if(pwdInput === 'kzam' || pwdInput === 'ctsyah') {
+                closePasswordModal();
+                fetchSemuaData(); // Jika betul, terus panggil data dari server
+            } else {
+                errorText.classList.remove('hidden-section'); // Jika salah, tunjuk ralat
+            }
+        }
+
+        // Tambah fungsi tekan "Enter" untuk submit password
+        document.getElementById('adminPasswordInput').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') { verifyAdminPassword(); }
+        });
+
+        // FUNGSI MODAL CARIAN
+        function openSearchModal() { searchModal.classList.remove('hidden-section'); searchModal.classList.add('flex'); document.getElementById('searchError').classList.add('hidden-section'); document.getElementById('searchIcInput').value = ''; }
         function closeSearchModal() { searchModal.classList.add('hidden-section'); searchModal.classList.remove('flex'); }
+        
         function showLoading(text) { document.getElementById('loadingText').innerText = text; loadingOverlay.classList.remove('hidden-section'); loadingOverlay.classList.add('flex'); }
         function hideLoading() { loadingOverlay.classList.add('hidden-section'); loadingOverlay.classList.remove('flex'); }
 
         // MINTA DATA KESELURUHAN
         function fetchSemuaData() {
-            if(scriptURL === 'MASUKKAN_URL_WEB_APP_ANDA_DI_SINI') { alert("Sila masukkan Web App URL dahulu di baris ke-220."); return; }
-            
+            if(scriptURL === 'MASUKKAN_URL_WEB_APP_ANDA_DI_SINI') { alert("Sila masukkan Web App URL dahulu di baris 251."); return; }
             showLoading('Mengambil rumusan keseluruhan...');
-            
-            const formData = new FormData();
-            formData.append('action', 'semuaData');
+            const formData = new FormData(); formData.append('action', 'semuaData');
 
             fetch(scriptURL, { method: 'POST', body: formData })
             .then(res => res.json())
             .then(data => {
                 hideLoading();
-                if(data.result === 'success') {
-                    populateAdminTable(data.data);
-                    showAdminView();
-                } else { alert('Ralat: ' + data.message); }
+                if(data.result === 'success') { populateAdminTable(data.data); showAdminView(); } 
+                else { alert('Ralat: ' + data.message); }
             }).catch(err => { hideLoading(); alert('Ralat pelayan/sambungan.'); console.error(err); });
         }
 
         // PAPARKAN JADUAL ADMIN
         function populateAdminTable(senaraiPegawai) {
-            const tbody = document.getElementById('adminTableBody');
-            tbody.innerHTML = '';
-
-            if(senaraiPegawai.length === 0) {
-                tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-8 text-center text-gray-500">Tiada data direkodkan dalam sistem.</td></tr>`;
-                return;
-            }
+            const tbody = document.getElementById('adminTableBody'); tbody.innerHTML = '';
+            if(senaraiPegawai.length === 0) { tbody.innerHTML = `<tr><td colspan="6" class="px-5 py-8 text-center text-gray-500">Tiada data direkodkan dalam sistem.</td></tr>`; return; }
 
             senaraiPegawai.forEach((pegawai, index) => {
-                // UI Label untuk status 40 jam
                 const statusBadge = pegawai.cukupLimit 
                     ? `<span class="bg-green-100 text-green-800 text-xs font-medium px-2.5 py-1 rounded-full border border-green-200"><i class="fas fa-check mr-1"></i>Selesai</span>`
                     : `<span class="bg-yellow-100 text-yellow-800 text-xs font-medium px-2.5 py-1 rounded-full border border-yellow-200">Belum Capai</span>`;
 
-                const row = document.createElement('tr');
-                row.className = "hover:bg-gray-50 transition-colors";
+                const row = document.createElement('tr'); row.className = "hover:bg-gray-50 transition-colors";
                 row.innerHTML = `
                     <td class="px-5 py-4 text-gray-500">${index + 1}</td>
-                    <td class="px-5 py-4">
-                        <div class="font-bold text-gray-800">${pegawai.nama}</div>
-                        <div class="text-xs text-gray-500 mt-1"><i class="fas fa-id-card mr-1"></i> ${pegawai.ic}</div>
-                    </td>
+                    <td class="px-5 py-4"><div class="font-bold text-gray-800">${pegawai.nama}</div><div class="text-xs text-gray-500 mt-1"><i class="fas fa-id-card mr-1"></i> ${pegawai.ic}</div></td>
                     <td class="px-5 py-4 text-gray-600 text-sm">${pegawai.unit}</td>
-                    <td class="px-5 py-4 text-center">
-                        <span class="font-bold ${pegawai.cukupLimit ? 'text-green-600' : 'text-blue-600'}">${pegawai.totalJam} j</span>
-                    </td>
+                    <td class="px-5 py-4 text-center"><span class="font-bold ${pegawai.cukupLimit ? 'text-green-600' : 'text-blue-600'}">${pegawai.totalJam} j</span></td>
                     <td class="px-5 py-4 text-center font-semibold text-orange-500">${pegawai.baki} j</td>
                     <td class="px-5 py-4 text-center">${statusBadge}</td>
                 `;
@@ -288,21 +312,18 @@
             });
         }
 
-        // FUNGSI ISI BORANG (Kekal Sama)
+        // FUNGSI ISI BORANG
         document.getElementById('ldpForm').addEventListener('submit', e => {
             e.preventDefault();
-            if(scriptURL === 'MASUKKAN_URL_WEB_APP_ANDA_DI_SINI') { alert("Sila masukkan URL Apps Script di dalam fail HTML ini (Baris 220)."); return; }
+            if(scriptURL === 'MASUKKAN_URL_WEB_APP_ANDA_DI_SINI') { alert("Sila masukkan URL Apps Script di dalam fail HTML ini."); return; }
             showLoading('Menyimpan rekod anda...');
             fetch(scriptURL, { method: 'POST', body: new FormData(e.target) })
             .then(res => res.json())
-            .then(data => {
-                hideLoading();
-                if(data.result === 'success') { populateDashboard(data); showDashboardView(true); } 
-                else { alert('Ralat: ' + (data.message || 'Gagal menyimpan.')); }
-            }).catch(err => { hideLoading(); alert('Ralat sambungan.'); console.error(err); });
+            .then(data => { hideLoading(); if(data.result === 'success') { populateDashboard(data); showDashboardView(true); } else { alert('Ralat: ' + (data.message || 'Gagal menyimpan.')); } })
+            .catch(err => { hideLoading(); alert('Ralat sambungan.'); console.error(err); });
         });
 
-        // FUNGSI SEMAK IC (Kekal Sama)
+        // FUNGSI SEMAK IC
         document.getElementById('searchForm').addEventListener('submit', e => {
             e.preventDefault();
             const errorDiv = document.getElementById('searchError'); errorDiv.classList.add('hidden-section');
@@ -310,41 +331,25 @@
 
             fetch(scriptURL, { method: 'POST', body: new FormData(e.target) })
             .then(res => res.json())
-            .then(data => {
-                btn.innerHTML = 'Cari Rekod'; btn.disabled = false;
-                if(data.result === 'success') { closeSearchModal(); populateDashboard(data); showDashboardView(false); } 
-                else { errorDiv.innerText = data.message; errorDiv.classList.remove('hidden-section'); }
-            }).catch(err => { btn.innerHTML = 'Cari Rekod'; btn.disabled = false; errorDiv.innerText = "Ralat pelayan."; errorDiv.classList.remove('hidden-section'); });
+            .then(data => { btn.innerHTML = 'Cari Rekod'; btn.disabled = false; if(data.result === 'success') { closeSearchModal(); populateDashboard(data); showDashboardView(false); } else { errorDiv.innerText = data.message; errorDiv.classList.remove('hidden-section'); } })
+            .catch(err => { btn.innerHTML = 'Cari Rekod'; btn.disabled = false; errorDiv.innerText = "Ralat pelayan."; errorDiv.classList.remove('hidden-section'); });
         });
 
         function populateDashboard(data) {
-            document.getElementById('dashNama').innerText = data.pegawai.nama;
-            document.getElementById('dashIC').innerText = data.pegawai.ic;
-            document.getElementById('dashJawatan').innerText = data.pegawai.jawatan;
-            document.getElementById('dashUnit').innerText = data.pegawai.unit;
-            document.getElementById('dashTotal').innerText = data.totalJam;
-            document.getElementById('dashBaki').innerText = data.baki;
+            document.getElementById('dashNama').innerText = data.pegawai.nama; document.getElementById('dashIC').innerText = data.pegawai.ic; document.getElementById('dashJawatan').innerText = data.pegawai.jawatan; document.getElementById('dashUnit').innerText = data.pegawai.unit; document.getElementById('dashTotal').innerText = data.totalJam; document.getElementById('dashBaki').innerText = data.baki;
 
             const limitAlert = document.getElementById('limitAlert'); const bakiCard = document.getElementById('bakiCard');
             if(data.cukupLimit) {
                 limitAlert.classList.remove('hidden-section');
-                bakiCard.classList.replace('bg-orange-50', 'bg-green-50'); bakiCard.classList.replace('border-orange-100', 'border-green-100');
-                bakiCard.querySelector('p.text-orange-600').classList.replace('text-orange-600', 'text-green-600');
-                bakiCard.querySelector('p.text-orange-800').classList.replace('text-orange-800', 'text-green-800');
+                bakiCard.classList.replace('bg-orange-50', 'bg-green-50'); bakiCard.classList.replace('border-orange-100', 'border-green-100'); bakiCard.querySelector('p.text-orange-600').classList.replace('text-orange-600', 'text-green-600'); bakiCard.querySelector('p.text-orange-800').classList.replace('text-orange-800', 'text-green-800');
             } else {
                 limitAlert.classList.add('hidden-section');
-                bakiCard.classList.replace('bg-green-50', 'bg-orange-50'); bakiCard.classList.replace('border-green-100', 'border-orange-100');
-                bakiCard.querySelector('p.text-green-600')?.classList.replace('text-green-600', 'text-orange-600');
-                bakiCard.querySelector('p.text-green-800')?.classList.replace('text-green-800', 'text-orange-800');
+                bakiCard.classList.replace('bg-green-50', 'bg-orange-50'); bakiCard.classList.replace('border-green-100', 'border-orange-100'); bakiCard.querySelector('p.text-green-600')?.classList.replace('text-green-600', 'text-orange-600'); bakiCard.querySelector('p.text-green-800')?.classList.replace('text-green-800', 'text-orange-800');
             }
 
             const tbody = document.getElementById('tableBody'); tbody.innerHTML = '';
             if(data.senaraiKursus && data.senaraiKursus.length > 0) {
-                data.senaraiKursus.forEach((k, i) => {
-                    const tr = document.createElement('tr'); tr.className = "hover:bg-gray-50";
-                    tr.innerHTML = `<td class="px-6 py-4 text-gray-500">${i + 1}</td><td class="px-6 py-4 font-medium text-gray-800">${k.tajuk}</td><td class="px-6 py-4 text-gray-600 whitespace-nowrap">${k.tarikh}</td><td class="px-6 py-4 text-center font-bold text-blue-600">${k.jam} j</td>`;
-                    tbody.appendChild(tr);
-                });
+                data.senaraiKursus.forEach((k, i) => { const tr = document.createElement('tr'); tr.className = "hover:bg-gray-50"; tr.innerHTML = `<td class="px-6 py-4 text-gray-500">${i + 1}</td><td class="px-6 py-4 font-medium text-gray-800">${k.tajuk}</td><td class="px-6 py-4 text-gray-600 whitespace-nowrap">${k.tarikh}</td><td class="px-6 py-4 text-center font-bold text-blue-600">${k.jam} j</td>`; tbody.appendChild(tr); });
             } else { tbody.innerHTML = `<tr><td colspan="4" class="px-6 py-8 text-center text-gray-500">Tiada rekod kursus dijumpai.</td></tr>`; }
         }
     </script>
